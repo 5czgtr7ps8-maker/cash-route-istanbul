@@ -120,7 +120,7 @@
 </div>
 <script>
 (function(){
-  const CLOUD_ENDPOINT = '';
+  const CLOUD_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxsN6EYHFPcjVv85KDJohj9CvpzstHzm6XWALI-r7ErbK-808FCaMX8WUi_cr3YHW4W/exec';
   const LOCAL_KEY = 'cash_route_scores_v2';
   const NAME_KEY = 'cash_route_player_name';
 
@@ -333,9 +333,12 @@
     if(CLOUD_ENDPOINT){
       try {
         await fetch(CLOUD_ENDPOINT, {
-          method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(entry)
+          method:'POST',
+          mode:'no-cors',
+          headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+          body:JSON.stringify(entry)
         });
-        await loadBoard();
+        setTimeout(loadBoard, 600);
       } catch(_){
         boardNoteEl.textContent = 'Ortak sunucuya ulaşılamadı; skor bu cihaza kaydedildi.';
       }
@@ -481,7 +484,6 @@
     ctx.save();
     ctx.translate(x, y);
 
-    // Geniş neon aura (araç haritada anında ayrılsın)
     const auraColor = turboTimer > 0 ? 'rgba(255,168,0,0.42)' : 'rgba(24,195,255,0.42)';
     ctx.fillStyle = auraColor;
     ctx.beginPath();
@@ -490,30 +492,25 @@
 
     ctx.rotate(player.angle);
 
-    // Far hüzmesi
     const beam = ctx.createLinearGradient(18, 0, 44, 0);
     beam.addColorStop(0, 'rgba(255,244,179,0.55)');
     beam.addColorStop(1, 'rgba(255,244,179,0)');
     ctx.fillStyle = beam;
     ctx.beginPath(); ctx.moveTo(18, -8); ctx.lineTo(44, -15); ctx.lineTo(44, 15); ctx.lineTo(18, 8); ctx.closePath(); ctx.fill();
 
-    // Zırhlı CIT gövde (parlak elektrik mavisi)
     ctx.fillStyle = '#009dff';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.roundRect(-19, -11.5, 38, 23, 6); ctx.fill(); ctx.stroke();
 
-    // Üst zırh şeridi ve kasa detayı
     ctx.fillStyle = '#5ce1ff';
     ctx.fillRect(-13, -7.5, 19, 15);
     ctx.fillStyle = '#0047a3';
     ctx.fillRect(-11, -5, 14, 10);
 
-    // Ön cam
     ctx.fillStyle = '#d9f6ff';
     ctx.beginPath(); ctx.roundRect(8, -8.5, 8, 17, 3); ctx.fill();
 
-    // Çakarlı tepe lambası
     const flash = Math.sin(t * 18) > 0;
     ctx.fillStyle = flash ? '#ffea00' : '#00f5ff';
     ctx.beginPath(); ctx.arc(-1, 0, 4.2, 0, Math.PI*2); ctx.fill();
