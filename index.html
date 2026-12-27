@@ -32,10 +32,15 @@
   h1 { margin:0 0 6px; font-size:24px; color:var(--accent); }
   h2 { margin:0 0 10px; font-size:19px; color:#fff; }
   p { margin:6px 0 12px; font-size:14px; color:#c9ddf5; line-height:1.45; }
+  .scoreRow { display:flex; gap:8px; margin:10px 0; }
+  #playerName { flex:1; padding:12px; border-radius:10px; border:1px solid #2b548a; background:#081526; color:#fff; font-size:14px; user-select:text; }
+  #btnSaveScore { padding:12px 16px; border:none; border-radius:10px; background:linear-gradient(135deg,#00e676,#00a152); color:#041224; font-weight:800; cursor:pointer; }
+  #btnSaveScore:disabled { opacity:.55; cursor:default; }
   .primaryBtn { width:100%; padding:14px; border:none; border-radius:12px; background:linear-gradient(135deg,#00b4ff,#0066ff); color:#fff; font-size:16px; font-weight:800; cursor:pointer; margin-top:8px; }
-  .optionBtn { width:100%; padding:12px; border:1px solid #2b548a; border-radius:10px; background:#102542; color:#fff; font-size:14px; font-weight:600; cursor:pointer; margin:5px 0; }
-  .leaderboard { text-align:left; background:#081526; border-radius:10px; padding:10px; margin:10px 0; max-height:140px; overflow-y:auto; font-size:13px; }
-  .leaderboard div { display:flex; justify-content:space-between; padding:4px 2px; border-bottom:1px solid #132947; }
+  .leaderboard { text-align:left; background:#081526; border-radius:10px; padding:10px; margin:10px 0; max-height:165px; overflow-y:auto; font-size:13px; }
+  .leaderboard div { display:flex; justify-content:space-between; padding:5px 2px; border-bottom:1px solid #132947; }
+  .leaderboard div:last-child { border-bottom:none; }
+  .boardNote { font-size:11px; color:#8cb4e0; margin-top:4px; }
 </style>
 </head>
 <body>
@@ -57,19 +62,16 @@
         <button type="button" class="primaryBtn" id="btnStart">VARDİYAYI BAŞLAT</button>
       </div>
     </div>
-    <div id="surveyOverlay" class="overlay hidden">
-      <div class="card">
-        <h2>Vardiya Bitti!</h2>
-        <p id="surveyScoreText"></p>
-        <p id="surveyQuestion"></p>
-        <div id="surveyOptions"></div>
-      </div>
-    </div>
     <div id="endOverlay" class="overlay hidden">
       <div class="card">
         <h2>OFİS SKOR TABLOSU</h2>
         <p id="finalSummary"></p>
+        <div class="scoreRow">
+          <input id="playerName" type="text" maxlength="20" placeholder="Adın veya rumuzun">
+          <button type="button" id="btnSaveScore">KAYDET</button>
+        </div>
         <div class="leaderboard" id="leaderboard"></div>
+        <div class="boardNote" id="boardNote"></div>
         <button type="button" class="primaryBtn" id="btnRestart">TEKRAR OYNA</button>
       </div>
     </div>
@@ -94,6 +96,10 @@
 </div>
 <script>
 (function(){
+  const CLOUD_ENDPOINT = '';
+  const LOCAL_KEY = 'cash_route_scores_v2';
+  const NAME_KEY = 'cash_route_player_name';
+
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   const uiScore = document.getElementById('uiScore');
@@ -102,8 +108,10 @@
   const uiDown = document.getElementById('uiDown');
   const toastEl = document.getElementById('toast');
   const startOverlay = document.getElementById('startOverlay');
-  const surveyOverlay = document.getElementById('surveyOverlay');
   const endOverlay = document.getElementById('endOverlay');
+  const playerNameInput = document.getElementById('playerName');
+  const btnSaveScore = document.getElementById('btnSaveScore');
+  const boardNoteEl = document.getElementById('boardNote');
   const btnLoad = document.getElementById('btnLoad');
   const btnTurbo = document.getElementById('btnTurbo');
 
@@ -124,21 +132,43 @@
   const DEPOT = { name:'KASA', nx:0.50, ny:0.50 };
   const BRIDGES = [{ ny:0.34, label:'FSM' }, { ny:0.64, label:'15 TEM' }];
   const ATM_TEMPLATE = [
-    { name:'Beylikdüzü', nx:0.13, ny:0.24, ly:-20 },
-    { name:'Bakırköy',   nx:0.16, ny:0.60, ly:-20 },
-    { name:'Şişli',      nx:0.27, ny:0.28, ly:30  },
-    { name:'Beşiktaş',   nx:0.37, ny:0.41, ly:-20 },
-    { name:'Taksim',     nx:0.25, ny:0.46, ly:-20 },
-    { name:'Levent',     nx:0.34, ny:0.13, ly:-20 },
-    { name:'Eminönü',    nx:0.30, ny:0.77, ly:-20 },
-    { name:'Üsküdar',    nx:0.64, ny:0.51, ly:-20 },
-    { name:'Kadıköy',    nx:0.69, ny:0.71, ly:-20 },
-    { name:'Ataşehir',   nx:0.81, ny:0.45, ly:-20 },
-    { name:'Ümraniye',   nx:0.77, ny:0.23, ly:-20 },
-    { name:'Maltepe',    nx:0.84, ny:0.75, ly:-20 },
-    { name:'Pendik',     nx:0.89, ny:0.88, ly:-20 },
-    { name:'Beykoz',     nx:0.69, ny:0.13, ly:-20 }
+    { name:'Beylikdüzü', nx:0.13, ny:0.24, ly:-20 }, { name:'Bakırköy',   nx:0.16, ny:0.60, ly:-20 },
+    { name:'Şişli',      nx:0.27, ny:0.28, ly:30  }, { name:'Beşiktaş',   nx:0.37, ny:0.41, ly:-20 },
+    { name:'Taksim',     nx:0.25, ny:0.46, ly:-20 }, { name:'Levent',     nx:0.34, ny:0.13, ly:-20 },
+    { name:'Eminönü',    nx:0.30, ny:0.77, ly:-20 }, { name:'Üsküdar',    nx:0.64, ny:0.51, ly:-20 },
+    { name:'Kadıköy',    nx:0.69, ny:0.71, ly:-20 }, { name:'Ataşehir',   nx:0.81, ny:0.45, ly:-20 },
+    { name:'Ümraniye',   nx:0.77, ny:0.23, ly:-20 }, { name:'Maltepe',    nx:0.84, ny:0.75, ly:-20 },
+    { name:'Pendik',     nx:0.89, ny:0.88, ly:-20 }, { name:'Beykoz',     nx:0.69, ny:0.13, ly:-20 }
   ];
+
+  // Sabit şehir blokları ve gece ışıkları (performans için önceden üretilmiş)
+  const CITY_BLOCKS = [
+    // Avrupa
+    { nx:0.04, ny:0.10, nw:0.09, nh:0.06, c:'rgba(24,52,88,0.55)' },
+    { nx:0.18, ny:0.08, nw:0.10, nh:0.05, c:'rgba(22,48,80,0.50)' },
+    { nx:0.06, ny:0.35, nw:0.11, nh:0.07, c:'rgba(18,58,64,0.35)' }, // park
+    { nx:0.05, ny:0.48, nw:0.10, nh:0.06, c:'rgba(25,52,86,0.50)' },
+    { nx:0.20, ny:0.56, nw:0.11, nh:0.07, c:'rgba(20,44,74,0.55)' },
+    { nx:0.08, ny:0.72, nw:0.13, nh:0.08, c:'rgba(24,52,88,0.52)' },
+    { nx:0.12, ny:0.86, nw:0.14, nh:0.06, c:'rgba(18,58,64,0.30)' },
+    // Anadolu
+    { nx:0.62, ny:0.07, nw:0.12, nh:0.05, c:'rgba(18,58,64,0.35)' }, // Beykoz koru
+    { nx:0.82, ny:0.11, nw:0.11, nh:0.07, c:'rgba(24,52,88,0.52)' },
+    { nx:0.63, ny:0.28, nw:0.09, nh:0.06, c:'rgba(25,52,86,0.50)' },
+    { nx:0.85, ny:0.31, nw:0.10, nh:0.08, c:'rgba(22,48,80,0.52)' },
+    { nx:0.66, ny:0.58, nw:0.10, nh:0.06, c:'rgba(24,52,88,0.50)' },
+    { nx:0.86, ny:0.58, nw:0.09, nh:0.07, c:'rgba(18,58,64,0.32)' },
+    { nx:0.65, ny:0.84, nw:0.13, nh:0.07, c:'rgba(22,48,80,0.50)' }
+  ];
+
+  const CITY_LIGHTS = [];
+  for(let i = 0; i < 65; i++){
+    const side = i % 2 === 0 ? 'eu' : 'an';
+    const nx = side === 'eu' ? (0.03 + ((i * 37) % 36) / 100) : (0.61 + ((i * 43) % 36) / 100);
+    const ny = 0.06 + ((i * 29) % 88) / 100;
+    const warm = i % 3 !== 0;
+    CITY_LIGHTS.push({ nx, ny, warm, phase: i * 0.7, r: (i % 4 === 0 ? 1.8 : 1.2) });
+  }
 
   let W = 360, H = 480;
   function resize(){
@@ -150,19 +180,19 @@
   }
   window.addEventListener('resize', resize); resize();
 
-  let state = 'menu', score = 0, timeLeft = 90, cash = 4, maxCash = 4;
+  let state = 'menu', score = 0, timeLeft = 90, cash = 4, maxCash = 4, scoreSaved = false;
   let turboTimer = 0, turboCooldown = 0, trafficRed = false, trafficTimer = 8;
   let atms = [], player = { nx:0.50, ny:0.50 };
   const keys = { up:false, down:false, left:false, right:false };
 
   function resetGame(){
-    score = 0; timeLeft = 90; cash = maxCash; turboTimer = 0; turboCooldown = 0;
+    score = 0; timeLeft = 90; cash = maxCash; turboTimer = 0; turboCooldown = 0; scoreSaved = false;
     trafficRed = false; trafficTimer = 8; player = { nx:DEPOT.nx, ny:DEPOT.ny };
     atms = ATM_TEMPLATE.map(function(a){
       return { name:a.name, nx:a.nx, ny:a.ny, ly:a.ly, level:55 + Math.random()*45, drain:2.2 + Math.random()*2.8, down:false };
     });
     state = 'playing';
-    startOverlay.classList.add('hidden'); surveyOverlay.classList.add('hidden'); endOverlay.classList.add('hidden');
+    startOverlay.classList.add('hidden'); endOverlay.classList.add('hidden');
     beep(520, 0.1, 'triangle');
     showToast('Vardiya başladı!');
   }
@@ -209,6 +239,7 @@
   document.getElementById('btnRestart').addEventListener('click', resetGame);
 
   window.addEventListener('keydown', function(e){
+    if(document.activeElement === playerNameInput) return;
     if(e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
     if(e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
     if(e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
@@ -223,42 +254,82 @@
     if(e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
   });
 
-  const SURVEY = [
-    { q:'Bu oyun ofiste/etkinlikte dikkat çeker mi?', opts:['Kesinlikle evet','Olabilir','Geliştirilmeli'] },
-    { q:'Hangi özellik önce eklensin?', opts:['Ortak canlı skor','Daha çok ATM','Yeni görev/arıza'] }
-  ];
-  let surveyStep = 0;
-  function openSurvey(){
-    state = 'survey'; surveyStep = 0; surveyOverlay.classList.remove('hidden');
-    document.getElementById('surveyScoreText').innerHTML = 'Skorun: <b>' + score + '</b>';
-    renderSurvey();
+  function readLocalScores(){
+    try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); } catch(_){ return []; }
   }
-  function renderSurvey(){
-    const s = SURVEY[surveyStep];
-    document.getElementById('surveyQuestion').textContent = s.q;
-    const box = document.getElementById('surveyOptions'); box.innerHTML = '';
-    s.opts.forEach(function(opt){
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'optionBtn'; b.textContent = opt;
-      b.onclick = function(){ surveyStep++; if(surveyStep < SURVEY.length) renderSurvey(); else openLeaderboard(); };
-      box.appendChild(b);
-    });
+  function writeLocalScores(list){
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(list.slice(0, 10))); } catch(_){}
   }
-  function openLeaderboard(){
-    surveyOverlay.classList.add('hidden'); endOverlay.classList.remove('hidden');
-    const key = 'cash_route_scores_v1';
-    let list = []; try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch(_){}
-    list.push({ score:score, date:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}) });
-    list.sort(function(a,b){ return b.score - a.score; }); list = list.slice(0,6);
-    try { localStorage.setItem(key, JSON.stringify(list)); } catch(_){}
+  function renderBoard(list){
+    const sorted = (list || []).slice().sort(function(a,b){ return b.score - a.score; }).slice(0, 8);
+    const box = document.getElementById('leaderboard');
+    if(!sorted.length){
+      box.innerHTML = '<div><span>Henüz kayıtlı skor yok</span><b>-</b></div>';
+      return;
+    }
+    box.innerHTML = sorted.map(function(it, i){
+      const name = String(it.name || 'Operatör').replace(/[<>&"]/g, '');
+      return '<div><span>'+(i+1)+'. '+name+' ('+(it.date || '')+')</span><b>'+it.score+'</b></div>';
+    }).join('');
+  }
+  async function loadBoard(){
+    renderBoard(readLocalScores());
+    if(!CLOUD_ENDPOINT){
+      boardNoteEl.textContent = 'Şu an bu cihazda kayıtlı skorlar gösteriliyor (ortak pano bağlı değil).';
+      return;
+    }
+    try {
+      const res = await fetch(CLOUD_ENDPOINT, { cache:'no-store' });
+      const data = await res.json();
+      renderBoard(Array.isArray(data) ? data : (data.scores || []));
+      boardNoteEl.textContent = 'Ortak ofis skor tablosu güncel.';
+    } catch(_){
+      boardNoteEl.textContent = 'Ortak pano okunamadı; bu cihazdaki skorlar gösteriliyor.';
+    }
+  }
+  async function saveScore(){
+    if(scoreSaved) return;
+    const rawName = (playerNameInput.value || '').trim().slice(0, 20) || 'Operatör';
+    try { localStorage.setItem(NAME_KEY, rawName); } catch(_){}
+    const entry = {
+      name: rawName, score: score,
+      date: new Date().toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit' })
+    };
+    const merged = readLocalScores().concat(entry).sort(function(a,b){ return b.score - a.score; }).slice(0, 10);
+    writeLocalScores(merged);
+    renderBoard(merged);
+    scoreSaved = true;
+    btnSaveScore.disabled = true;
+    btnSaveScore.textContent = 'KAYDEDİLDİ';
+
+    if(CLOUD_ENDPOINT){
+      try {
+        await fetch(CLOUD_ENDPOINT, {
+          method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(entry)
+        });
+        await loadBoard();
+      } catch(_){
+        boardNoteEl.textContent = 'Ortak sunucuya ulaşılamadı; skor bu cihaza kaydedildi.';
+      }
+    }
+  }
+  btnSaveScore.addEventListener('click', saveScore);
+
+  function openEndScreen(){
+    state = 'ended';
+    endOverlay.classList.remove('hidden');
     document.getElementById('finalSummary').innerHTML = 'Son Skorun: <b>' + score + '</b>';
-    document.getElementById('leaderboard').innerHTML = list.map(function(it,i){ return '<div><span>'+(i+1)+'. Operatör ('+it.date+')</span><b>'+it.score+'</b></div>'; }).join('');
+    try { playerNameInput.value = localStorage.getItem(NAME_KEY) || ''; } catch(_){}
+    btnSaveScore.disabled = false;
+    btnSaveScore.textContent = 'KAYDET';
+    loadBoard();
   }
 
   let last = performance.now();
   function loop(now){
     const dt = Math.min((now - last)/1000, 0.05); last = now;
     if(state === 'playing'){
-      timeLeft -= dt; if(timeLeft <= 0){ timeLeft = 0; openSurvey(); }
+      timeLeft -= dt; if(timeLeft <= 0){ timeLeft = 0; openEndScreen(); }
       if(turboTimer > 0) turboTimer -= dt; if(turboCooldown > 0) turboCooldown -= dt;
       trafficTimer -= dt; if(trafficTimer <= 0){ trafficRed = !trafficRed; trafficTimer = trafficRed ? 5.5 : 8.5; if(trafficRed) showToast('Köprü trafiği yoğun!'); }
       let vx = (keys.right?1:0) - (keys.left?1:0), vy = (keys.down?1:0) - (keys.up?1:0);
@@ -293,39 +364,69 @@
     seaGrad.addColorStop(0, '#071b33'); seaGrad.addColorStop(0.5, '#0b2a4f'); seaGrad.addColorStop(1, '#061629');
     ctx.fillStyle = seaGrad; ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = 'rgba(0,180,255,0.06)'; ctx.lineWidth = 1;
-    for(let x = 0; x < W; x += 36){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-    for(let y = 0; y < H; y += 36){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-
-    ctx.strokeStyle = 'rgba(110,210,255,0.16)';
-    for(let i = 0; i < 14; i++){
-      const ry = ((i * 47 + t * 24) % (H + 20)) - 10;
+    // Boğaz akış çizgileri
+    ctx.strokeStyle = 'rgba(110,210,255,0.18)';
+    for(let i = 0; i < 16; i++){
+      const ry = ((i * 42 + t * 24) % (H + 20)) - 10;
       ctx.beginPath(); ctx.moveTo(bLeft + 6, ry); ctx.quadraticCurveTo(W*0.5, ry + 3, bRight - 6, ry); ctx.stroke();
     }
 
-    ctx.fillStyle = '#0d1c30';
+    // Avrupa yakası dolgusu (koyu lacivert-mavi ton)
+    const euGrad = ctx.createLinearGradient(0, 0, bLeft, 0);
+    euGrad.addColorStop(0, '#0f223b'); euGrad.addColorStop(1, '#0d1c32');
+    ctx.fillStyle = euGrad;
     ctx.beginPath();
     ctx.moveTo(0,0); ctx.lineTo(bLeft-4,0); ctx.quadraticCurveTo(bLeft-18,H*0.24,bLeft+2,H*0.44);
     ctx.quadraticCurveTo(bLeft-22,H*0.64,bLeft-8,H*0.82); ctx.lineTo(bLeft-26,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
 
-    ctx.fillStyle = '#0f2036';
+    // Anadolu yakası dolgusu
+    const anGrad = ctx.createLinearGradient(bRight, 0, W, 0);
+    anGrad.addColorStop(0, '#0e1e34'); anGrad.addColorStop(1, '#112540');
+    ctx.fillStyle = anGrad;
     ctx.beginPath();
     ctx.moveTo(W,0); ctx.lineTo(bRight+8,0); ctx.quadraticCurveTo(bRight+22,H*0.26,bRight+4,H*0.48);
     ctx.quadraticCurveTo(bRight+16,H*0.72,bRight+32,H); ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
 
-    ctx.strokeStyle = 'rgba(0,180,255,0.45)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(bLeft-4,0); ctx.quadraticCurveTo(bLeft-18,H*0.24,bLeft+2,H*0.44);
-    ctx.quadraticCurveTo(bLeft-22,H*0.64,bLeft-8,H*0.82); ctx.lineTo(bLeft-26,H); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bRight+8,0); ctx.quadraticCurveTo(bRight+22,H*0.26,bRight+4,H*0.48);
-    ctx.quadraticCurveTo(bRight+16,H*0.72,bRight+32,H); ctx.stroke();
+    // Şehir ada/park blokları
+    for(const b of CITY_BLOCKS){
+      ctx.fillStyle = b.c;
+      ctx.beginPath();
+      ctx.roundRect(W*b.nx, H*b.ny, W*b.nw, H*b.nh, 6);
+      ctx.fill();
+    }
 
-    ctx.strokeStyle = 'rgba(255,183,3,0.16)'; ctx.lineWidth = 2;
+    // İnce mahalle sokak ızgarası (sadece kara üzerinde hissedilsin diye hafif)
+    ctx.strokeStyle = 'rgba(130,190,255,0.06)';
+    ctx.lineWidth = 1;
+    for(let x = 22; x < bLeft - 18; x += 28){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let x = bRight + 22; x < W; x += 28){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let y = 26; y < H; y += 34){
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(bLeft-16,y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bRight+16,y); ctx.lineTo(W,y); ctx.stroke();
+    }
+
+    // Ana arter yollar (E-5 / TEM hissi)
+    ctx.strokeStyle = 'rgba(255,183,3,0.22)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0,H*0.24); ctx.quadraticCurveTo(W*0.25,H*0.28,bLeft-8,H*0.42); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0,H*0.78); ctx.quadraticCurveTo(W*0.22,H*0.68,bLeft-12,H*0.64); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bRight+8,H*0.48); ctx.quadraticCurveTo(W*0.76,H*0.58,W,H*0.84); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(bRight+12,H*0.34); ctx.quadraticCurveTo(W*0.78,H*0.26,W,H*0.22); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(185,216,248,0.14)'; ctx.font = '800 13px sans-serif';
+    // Gece şehir ışıkları (hafif titreşen)
+    for(const l of CITY_LIGHTS){
+      const a = 0.16 + 0.16 * (0.5 + 0.5 * Math.sin(t * 2.2 + l.phase));
+      ctx.fillStyle = l.warm ? 'rgba(255,204,102,'+a+')' : 'rgba(102,217,255,'+a+')';
+      ctx.beginPath(); ctx.arc(W*l.nx, H*l.ny, l.r, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Kıyı neon hatları
+    ctx.strokeStyle = 'rgba(0,180,255,0.52)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bLeft-4,0); ctx.quadraticCurveTo(bLeft-18,H*0.24,bLeft+2,H*0.44);
+    ctx.quadraticCurveTo(bLeft-22,H*0.64,bLeft-8,H*0.82); ctx.lineTo(bLeft-26,H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bRight+8,0); ctx.quadraticCurveTo(bRight+22,H*0.26,bRight+4,H*0.48);
+    ctx.quadraticCurveTo(bRight+16,H*0.72,bRight+32,H); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(185,216,248,0.18)'; ctx.font = '800 13px sans-serif';
     ctx.textAlign = 'left'; ctx.fillText('AVRUPA YAKASI', 14, 24);
     ctx.textAlign = 'right'; ctx.fillText('ANADOLU YAKASI', W - 14, 24);
 
@@ -348,28 +449,13 @@
       ctx.fillStyle = 'rgba(255,59,92,0.20)';
       ctx.beginPath(); ctx.arc(x, y, 22 + 4*Math.sin(t*7), 0, Math.PI*2); ctx.fill();
     }
-    const w = 22, h = 28;
-    const left = x - w/2, top = y - h/2;
-
-    // Outer cabin body (YK navy/blue feel)
-    ctx.fillStyle = '#0a2548';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.2;
+    const w = 22, h = 28, left = x - w/2, top = y - h/2;
+    ctx.fillStyle = '#0a2548'; ctx.strokeStyle = color; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.roundRect(left, top, w, h, 4); ctx.fill(); ctx.stroke();
-
-    // Brand header strip
-    ctx.fillStyle = '#0072ce';
-    ctx.fillRect(left + 2, top + 2, w - 4, 6);
-
-    // Mini screen
-    ctx.fillStyle = '#8be9fd';
-    ctx.fillRect(left + 4, top + 10, w - 8, 7);
-
-    // Keypad / cash slot
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(left + 4, top + 19, 7, 5);
-    ctx.fillStyle = color;
-    ctx.fillRect(left + 13, top + 20, 5, 3);
+    ctx.fillStyle = '#0072ce'; ctx.fillRect(left + 2, top + 2, w - 4, 6);
+    ctx.fillStyle = '#8be9fd'; ctx.fillRect(left + 4, top + 10, w - 8, 7);
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(left + 4, top + 19, 7, 5);
+    ctx.fillStyle = color; ctx.fillRect(left + 13, top + 20, 5, 3);
   }
 
   function draw(t){
@@ -388,10 +474,8 @@
       const x = W*a.nx, y = H*a.ny;
       const color = a.down ? '#ff3b5c' : a.level < 35 ? '#ff5252' : a.level < 65 ? '#ffb703' : '#00e676';
       drawAtmCabin(x, y, color, a.down || a.level < 35, t);
-
       ctx.fillStyle = 'rgba(4,12,24,0.85)'; ctx.fillRect(x - 13, y + 17, 26, 4);
       ctx.fillStyle = color; ctx.fillRect(x - 13, y + 17, 26*(a.level/100), 4);
-
       ctx.fillStyle = '#eef6ff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(a.name, x, y + a.ly);
     }
