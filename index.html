@@ -292,3 +292,244 @@
       showToast('Kaset bitti! KASA’ya dön');
       return;
     }
+    if (nearest.level > 88 && !nearest.down) {
+      showToast(`${nearest.name} zaten dolu`);
+      return;
+    }
+    const bonus = nearest.level < 35 ? 250 : 150;
+    nearest.level = 100;
+    nearest.down = false;
+    cash -= 1;
+    score += bonus;
+    beep(740, 0.07); setTimeout(() => beep(980, 0.09), 60);
+    showToast(`${nearest.name} yüklendi! +${bonus}`);
+  }
+
+  function triggerTurbo() {
+    if (state !== 'playing' || turboCooldown > 0) return;
+    turboTimer = 2.6;
+    turboCooldown = 6.0;
+    beep(420, 0.12, 'sawtooth', 0.05);
+    showToast('TURBO AKTİF!');
+  }
+
+  // Input handlers
+  document.querySelectorAll('[data-dir]').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const on = (e) => { e.preventDefault(); keys[dir] = true; btn.classList.add('active'); };
+    const off = (e) => { e.preventDefault(); keys[dir] = false; btn.classList.remove('active'); };
+    btn.addEventListener('pointerdown', on);
+    btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointercancel', off);
+    btn.addEventListener('pointerleave', off);
+  });
+  btnLoad.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerLoad(); });
+  btnTurbo.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerTurbo(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'Space') { e.preventDefault(); if (state === 'menu') resetGame(); else triggerLoad(); }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerTurbo();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  });
+
+  document.getElementById('btnStart').addEventListener('click', resetGame);
+  document.getElementById('btnRestart').addEventListener('click', resetGame);
+
+  // Survey & Leaderboard
+  const SURVEY = [
+    { q: 'Bu oyun ofiste/etkinlikte dikkat çeker mi?', opts: ['Kesinlikle evet', 'Olabilir', 'Geliştirilmeli'] },
+    { q: 'Hangi özellik önce eklensin?', opts: ['Ortak canlı skor', 'Daha çok ATM', 'Yeni görev/arıza'] }
+  ];
+  let surveyStep = 0;
+  function openSurvey() {
+    state = 'survey';
+    surveyStep = 0;
+    surveyOverlay.classList.remove('hidden');
+    document.getElementById('surveyScoreText').innerHTML = `Skorun: <b>${score}</b>`;
+    renderSurveyStep();
+  }
+  function renderSurveyStep() {
+    const s = SURVEY[surveyStep];
+    document.getElementById('surveyQuestion').textContent = s.q;
+    const box = document.getElementById('surveyOptions');
+    box.innerHTML = '';
+    s.opts.forEach(opt => {
+      const b = document.createElement('button');
+      b.className = 'optionBtn';
+      b.textContent = opt;
+      b.onclick = () => {
+        beep(600, 0.06, 'triangle');
+        surveyStep++;
+        if (surveyStep < SURVEY.length) renderSurveyStep();
+        else openLeaderboard();
+      };
+      box.appendChild(b);
+    });
+  }
+  function openLeaderboard() {
+    surveyOverlay.classList.add('hidden');
+    endOverlay.classList.remove('hidden');
+    const key = 'cash_route_scores_v1';
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+    list.push({ score, date: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) });
+    list.sort((a, b) => b.score - a.score);
+    list = list.slice(0, 6);
+    localStorage.setItem(key, JSON.stringify(list));
+    document.getElementById('finalSummary').innerHTML = `Son Skorun: <b>${score}</b>`;
+    document.getElementById('leaderboard').innerHTML = list.map((item, i) =>
+      `<div><span>${i + 1}. Operatör (${item.date})</span><b>${item.score}</b></div>`
+    ).join('');
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    if (state === 'playing') {
+      timeLeft -= dt;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        openSurvey();
+      }
+      if (turboTimer > 0) turboTimer -= dt;
+      if (turboCooldown > 0) turboCooldown -= dt;
+      trafficTimer -= dt;
+      if (trafficTimer <= 0) {
+        trafficRed = !trafficRed;
+        trafficTimer = trafficRed ? 5.5 : 8.5;
+        if (trafficRed) showToast('Köprü trafiği yoğun!');
+      }
+
+      // Movement
+      let vx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      let vy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+      const len = Math.hypot(vx, vy);
+      if (len > 0) {
+        vx /= len; vy /= len;
+        let speed = turboTimer > 0 ? 0.50 : 0.31;
+        // Bridge traffic slowdown in Bosphorus corridor
+        if (trafficRed && player.nx > 0.43 && player.nx < 0.57 && turboTimer <= 0) {
+          speed *= 0.45;
+        }
+        player.nx = Math.max(0.05, Math.min(0.95, player.nx + vx * speed * dt));
+        player.ny = Math.max(0.08, Math.min(0.92, player.ny + vy * speed * dt));
+      }
+
+      // Drain ATMs
+      let downCount = 0;
+      for (const a of atms) {
+        if (!a.down) {
+          a.level = Math.max(0, a.level - a.drain * dt * (1 + (90 - timeLeft) / 160));
+          if (a.level <= 0) {
+            a.down = true;
+            score = Math.max(0, score - 120);
+            beep(160, 0.2, 'sawtooth', 0.05);
+            showToast(`${a.name} HİZMET DIŞI!`);
+          }
+        }
+        if (a.down) downCount++;
+      }
+
+      // HUD
+      uiScore.textContent = score;
+      uiCash.textContent = `${cash}/${maxCash}`;
+      uiTime.textContent = Math.ceil(timeLeft);
+      uiDown.textContent = downCount;
+      uiDown.style.color = downCount > 0 ? '#ff3b5c' : '#00e676';
+      btnTurbo.disabled = turboCooldown > 0;
+      btnTurbo.textContent = turboCooldown > 0 ? `TURBO (${Math.ceil(turboCooldown)}s)` : 'TURBO ⚡';
+    }
+
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Bosphorus water strip
+    const bLeft = W * 0.44, bRight = W * 0.56;
+    ctx.fillStyle = '#0b2545';
+    ctx.fillRect(bLeft, 0, bRight - bLeft, H);
+
+    // Subtle grid lines
+    ctx.strokeStyle = 'rgba(0,180,255,0.06)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // Bridges
+    for (const br of BRIDGES) {
+      const y = H * br.ny;
+      ctx.strokeStyle = trafficRed ? '#ff3b5c' : '#00b4ff';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(bLeft - 8, y); ctx.lineTo(bRight + 8, y); ctx.stroke();
+      ctx.fillStyle = '#b9d8f8'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(br.label, W * 0.5, y - 9);
+    }
+
+    // Side labels
+    ctx.fillStyle = 'rgba(200,225,255,0.22)';
+    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('AVRUPA', 12, 22);
+    ctx.textAlign = 'right';
+    ctx.fillText('ANADOLU', W - 12, 22);
+
+    // Depot (KASA)
+    const dx = W * DEPOT.nx, dy = H * DEPOT.ny;
+    ctx.fillStyle = '#00b4ff';
+    ctx.beginPath(); ctx.roundRect(dx - 22, dy - 18, 44, 36, 8); ctx.fill();
+    ctx.fillStyle = '#041224'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('KASA', dx, dy + 4);
+
+    // ATMs
+    for (const a of atms) {
+      const x = W * a.nx, y = H * a.ny;
+      const color = a.down ? '#ff3b5c' : a.level < 35 ? '#ff5252' : a.level < 65 ? '#ffb703' : '#00e676';
+
+      // Node circle
+      ctx.fillStyle = '#0e2440';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Cash bar below
+      const bw = 28, bh = 5;
+      ctx.fillStyle = '#05101d';
+      ctx.fillRect(x - bw / 2, y + 17, bw, bh);
+      ctx.fillStyle = color;
+      ctx.fillRect(x - bw / 2, y + 17, bw * (a.level / 100), bh);
+
+      // Label
+      ctx.fillStyle = '#e6f2ff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(a.name, x, y - 18);
+    }
+
+    // Player van
+    const px = W * player.nx, py = H * player.ny;
+    if (turboTimer > 0) {
+      ctx.fillStyle = 'rgba(255,153,0,0.35)';
+      ctx.beginPath(); ctx.arc(px, py, 21, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0055cc';
+    ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
