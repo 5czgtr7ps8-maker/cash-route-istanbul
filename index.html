@@ -5,109 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Cash Route: İstanbul</title>
 <style>
-  :root {
-    --bg: #07111f;
-    --panel: #0d1d33;
-    --accent: #00b4ff;
-    --warn: #ffb703;
-    --danger: #ff3b5c;
-    --ok: #00e676;
-    --text: #eef6ff;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    overflow: hidden; touch-action: none;
-  }
-  #app {
-    display: flex; flex-direction: column;
-    height: 100dvh; max-width: 900px; margin: 0 auto;
-  }
-  header {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 12px; background: var(--panel);
-    border-bottom: 2px solid #163256; font-size: 13px; gap: 8px;
-  }
-  .stat { display: flex; flex-direction: column; align-items: center; min-width: 58px; }
-  .stat small { color: #8cb4e0; font-size: 10px; letter-spacing: .5px; }
-  .stat b { font-size: 15px; color: #fff; }
-  #gameWrap {
-    position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
-    background: #06101c; overflow: hidden;
-  }
-  canvas {
-    width: 100%; height: 100%; display: block;
-    background: #081526;
-  }
-  #toast {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: rgba(7, 17, 31, 0.9); border: 1px solid var(--accent);
-    color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 12px;
-    pointer-events: none; opacity: 0; transition: opacity .2s; white-space: nowrap;
-  }
-  #toast.show { opacity: 1; }
-  .controls {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 14px 14px; background: var(--panel);
-    border-top: 2px solid #163256; gap: 12px;
-  }
-  .dpad {
-    display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 46px);
-    gap: 5px;
-  }
-  .dpad button, .actions button {
-    border: none; border-radius: 12px; font-weight: 700; color: #fff;
-    background: #173459; box-shadow: 0 3px 0 #091729; cursor: pointer;
-    font-size: 18px; display: flex; align-items: center; justify-content: center;
-  }
-  .dpad button:active, .actions button:active, .dpad button.active, .actions button.active {
-    transform: translateY(2px); box-shadow: 0 1px 0 #091729; background: #22518c;
-  }
-  .dpad .empty { visibility: hidden; }
-  .actions {
-    display: flex; flex-direction: column; gap: 8px; flex: 1; max-width: 170px;
-  }
-  #btnLoad {
-    height: 58px; background: linear-gradient(135deg, #0095ff, #0055cc);
-    font-size: 16px; letter-spacing: .5px;
-  }
-  #btnTurbo {
-    height: 46px; background: linear-gradient(135deg, #ff9900, #e65100);
-    font-size: 14px;
-  }
-  #btnTurbo:disabled { opacity: .45; }
-  .overlay {
-    position: absolute; inset: 0; background: rgba(5, 13, 25, 0.92);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 20px; text-align: center; z-index: 10;
-  }
-  .overlay.hidden { display: none; }
-  .card {
-    background: var(--panel); border: 2px solid var(--accent); border-radius: 18px;
-    padding: 20px; width: 100%; max-width: 390px; box-shadow: 0 12px 35px rgba(0,0,0,.5);
-  }
-  h1 { margin: 0 0 6px; font-size: 24px; color: var(--accent); }
-  h2 { margin: 0 0 10px; font-size: 19px; color: #fff; }
-  p { margin: 6px 0 12px; font-size: 14px; color: #c9ddf5; line-height: 1.45; }
-  .primaryBtn {
-    width: 100%; padding: 14px; border: none; border-radius: 12px;
-    background: linear-gradient(135deg, #00b4ff, #0066ff); color: #fff;
-    font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 8px;
-  }
-  .optionBtn {
-    width: 100%; padding: 12px; border: 1px solid #2b548a; border-radius: 10px;
-    background: #102542; color: #fff; font-size: 14px; font-weight: 600;
-    cursor: pointer; margin: 5px 0;
-  }
-  .optionBtn:active { background: #1d4478; }
-  .leaderboard {
-    text-align: left; background: #081526; border-radius: 10px; padding: 10px;
-    margin: 10px 0; max-height: 140px; overflow-y: auto; font-size: 13px;
-  }
-  .leaderboard div { display: flex; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid #132947; }
-  .leaderboard div:last-child { border-bottom: none; }
+  :root { --bg:#07111f; --panel:#0d1d33; --accent:#00b4ff; --warn:#ffb703; --danger:#ff3b5c; --ok:#00e676; --text:#eef6ff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  html,body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  #app { display:flex; flex-direction:column; height:100dvh; max-width:900px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--panel); border-bottom:2px solid #163256; font-size:13px; gap:8px; }
+  .stat { display:flex; flex-direction:column; align-items:center; min-width:58px; }
+  .stat small { color:#8cb4e0; font-size:10px; }
+  .stat b { font-size:15px; color:#fff; }
+  #gameWrap { position:relative; flex:1; overflow:hidden; background:#06101c; }
+  canvas { width:100%; height:100%; display:block; background:#081526; }
+  #toast { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(7,17,31,.92); border:1px solid var(--accent); color:#fff; padding:6px 12px; border-radius:999px; font-size:12px; pointer-events:none; opacity:0; transition:opacity .2s; white-space:nowrap; z-index:5; }
+  #toast.show { opacity:1; }
+  .controls { display:flex; justify-content:space-between; align-items:center; padding:10px 14px 14px; background:var(--panel); border-top:2px solid #163256; gap:12px; touch-action:none; }
+  .dpad { display:grid; grid-template-columns:repeat(3,54px); grid-template-rows:repeat(3,48px); gap:5px; }
+  .dpad button,.actions button { border:none; border-radius:12px; font-weight:700; color:#fff; background:#173459; box-shadow:0 3px 0 #091729; cursor:pointer; font-size:18px; display:flex; align-items:center; justify-content:center; touch-action:none; }
+  .dpad button.active,.actions button.active { transform:translateY(2px); box-shadow:0 1px 0 #091729; background:#22518c; }
+  .dpad .empty { visibility:hidden; }
+  .actions { display:flex; flex-direction:column; gap:8px; flex:1; max-width:170px; }
+  #btnLoad { height:58px; background:linear-gradient(135deg,#0095ff,#0055cc); font-size:16px; }
+  #btnTurbo { height:46px; background:linear-gradient(135deg,#ff9900,#e65100); font-size:14px; }
+  #btnTurbo:disabled { opacity:.45; }
+  .overlay { position:absolute; inset:0; background:rgba(5,13,25,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; text-align:center; z-index:20; }
+  .overlay.hidden { display:none; }
+  .card { background:var(--panel); border:2px solid var(--accent); border-radius:18px; padding:20px; width:100%; max-width:390px; }
+  h1 { margin:0 0 6px; font-size:24px; color:var(--accent); }
+  h2 { margin:0 0 10px; font-size:19px; color:#fff; }
+  p { margin:6px 0 12px; font-size:14px; color:#c9ddf5; line-height:1.45; }
+  .primaryBtn { width:100%; padding:14px; border:none; border-radius:12px; background:linear-gradient(135deg,#00b4ff,#0066ff); color:#fff; font-size:16px; font-weight:800; cursor:pointer; margin-top:8px; }
+  .optionBtn { width:100%; padding:12px; border:1px solid #2b548a; border-radius:10px; background:#102542; color:#fff; font-size:14px; font-weight:600; cursor:pointer; margin:5px 0; }
+  .leaderboard { text-align:left; background:#081526; border-radius:10px; padding:10px; margin:10px 0; max-height:140px; overflow-y:auto; font-size:13px; }
+  .leaderboard div { display:flex; justify-content:space-between; padding:4px 2px; border-bottom:1px solid #132947; }
 </style>
 </head>
 <body>
@@ -118,60 +46,54 @@
     <div class="stat"><small>SÜRE</small><b id="uiTime">90</b></div>
     <div class="stat"><small>HİZMET DIŞI</small><b id="uiDown" style="color:#00e676">0</b></div>
   </header>
-
   <div id="gameWrap">
     <canvas id="canvas"></canvas>
     <div id="toast"></div>
-
     <div id="startOverlay" class="overlay">
       <div class="card">
         <h1>CASH ROUTE</h1>
         <p><b>İstanbul Operasyon</b><br>ATM’ler boşalmadan yanlarına git ve <b>YÜKLE</b> butonuna bas. Kasetlerin bitince ortadaki <b>KASA</b>’dan doldur!</p>
         <p style="font-size:12px;color:#8cb4e0">Köprüde trafik kırmızıysa <b>TURBO</b> ile hızlan.</p>
-        <button class="primaryBtn" id="btnStart">VARDİYAYI BAŞLAT</button>
+        <button type="button" class="primaryBtn" id="btnStart">VARDİYAYI BAŞLAT</button>
       </div>
     </div>
-
     <div id="surveyOverlay" class="overlay hidden">
       <div class="card">
-        <h2 id="surveyTitle">Vardiya Bitti!</h2>
+        <h2>Vardiya Bitti!</h2>
         <p id="surveyScoreText"></p>
         <p id="surveyQuestion"></p>
         <div id="surveyOptions"></div>
       </div>
     </div>
-
     <div id="endOverlay" class="overlay hidden">
       <div class="card">
         <h2>OFİS SKOR TABLOSU</h2>
         <p id="finalSummary"></p>
         <div class="leaderboard" id="leaderboard"></div>
-        <button class="primaryBtn" id="btnRestart">TEKRAR OYNA</button>
+        <button type="button" class="primaryBtn" id="btnRestart">TEKRAR OYNA</button>
       </div>
     </div>
   </div>
-
   <div class="controls">
     <div class="dpad">
       <div class="empty"></div>
-      <button data-dir="up" aria-label="Yukarı">▲</button>
+      <button type="button" data-dir="up">▲</button>
       <div class="empty"></div>
-      <button data-dir="left" aria-label="Sol">◀</button>
+      <button type="button" data-dir="left">◀</button>
       <div class="empty"></div>
-      <button data-dir="right" aria-label="Sağ">▶</button>
+      <button type="button" data-dir="right">▶</button>
       <div class="empty"></div>
-      <button data-dir="down" aria-label="Aşağı">▼</button>
+      <button type="button" data-dir="down">▼</button>
       <div class="empty"></div>
     </div>
     <div class="actions">
-      <button id="btnLoad">YÜKLE</button>
-      <button id="btnTurbo">TURBO ⚡</button>
+      <button type="button" id="btnLoad">YÜKLE</button>
+      <button type="button" id="btnTurbo">TURBO ⚡</button>
     </div>
   </div>
 </div>
-
 <script>
-(() => {
+(function(){
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   const uiScore = document.getElementById('uiScore');
@@ -186,348 +108,200 @@
   const btnTurbo = document.getElementById('btnTurbo');
 
   let audioCtx = null;
-  function beep(freq, dur = 0.08, type = 'square', vol = 0.06) {
+  function beep(freq, dur, type, vol){
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.type = type; o.frequency.value = freq;
-      g.gain.value = vol;
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + dur);
-    } catch {}
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'square'; o.frequency.value = freq; g.gain.value = vol || 0.05;
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + (dur || 0.08));
+    } catch(_){}
+  }
+  function showToast(msg){
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1400);
   }
 
-  function showToast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    clearTimeout(toastEl._t);
-    toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1400);
-  }
-
-  // Normalized coordinates (0..1) mapped cleanly to any phone screen
-  const DEPOT = { name: 'KASA', nx: 0.50, ny: 0.50 };
-  const BRIDGES = [
-    { ny: 0.34, label: 'FSM' },
-    { ny: 0.64, label: '15 TEM' }
-  ];
+  const DEPOT = { name:'KASA', nx:0.50, ny:0.50 };
+  const BRIDGES = [{ ny:0.34, label:'FSM' }, { ny:0.64, label:'15 TEM' }];
   const ATM_TEMPLATE = [
-    // Avrupa
-    { name: 'Beylikdüzü', nx: 0.12, ny: 0.22 },
-    { name: 'Bakırköy',   nx: 0.16, ny: 0.56 },
-    { name: 'Şişli',      nx: 0.30, ny: 0.20 },
-    { name: 'Beşiktaş',   nx: 0.37, ny: 0.38 },
-    { name: 'Taksim',     nx: 0.26, ny: 0.42 },
-    { name: 'Levent',     nx: 0.33, ny: 0.14 },
-    { name: 'Eminönü',    nx: 0.29, ny: 0.72 },
-    // Anadolu
-    { name: 'Üsküdar',    nx: 0.63, ny: 0.48 },
-    { name: 'Kadıköy',    nx: 0.68, ny: 0.66 },
-    { name: 'Ataşehir',   nx: 0.78, ny: 0.42 },
-    { name: 'Ümraniye',   nx: 0.74, ny: 0.22 },
-    { name: 'Maltepe',    nx: 0.84, ny: 0.72 },
-    { name: 'Pendik',     nx: 0.89, ny: 0.84 },
-    { name: 'Beykoz',     nx: 0.66, ny: 0.14 }
+    { name:'Beylikdüzü', nx:0.12, ny:0.22 }, { name:'Bakırköy', nx:0.16, ny:0.56 }, { name:'Şişli', nx:0.30, ny:0.20 },
+    { name:'Beşiktaş', nx:0.37, ny:0.38 }, { name:'Taksim', nx:0.26, ny:0.42 }, { name:'Levent', nx:0.33, ny:0.14 },
+    { name:'Eminönü', nx:0.29, ny:0.72 }, { name:'Üsküdar', nx:0.63, ny:0.48 }, { name:'Kadıköy', nx:0.68, ny:0.66 },
+    { name:'Ataşehir', nx:0.78, ny:0.42 }, { name:'Ümraniye', nx:0.74, ny:0.22 }, { name:'Maltepe', nx:0.84, ny:0.72 },
+    { name:'Pendik', nx:0.89, ny:0.84 }, { name:'Beykoz', nx:0.66, ny:0.14 }
   ];
 
-  let W = 0, H = 0;
-  function resize() {
+  let W = 360, H = 480;
+  function resize(){
     const rect = canvas.parentElement.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = rect.width; H = rect.height;
-    canvas.width = Math.floor(W * dpr);
-    canvas.height = Math.floor(H * dpr);
+    W = Math.max(240, rect.width); H = Math.max(240, rect.height);
+    canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  window.addEventListener('resize', resize);
-  resize();
+  window.addEventListener('resize', resize); resize();
 
-  let state = 'menu';
-  let score = 0, timeLeft = 90, cash = 4, maxCash = 4;
-  let turboTimer = 0, turboCooldown = 0;
-  let trafficRed = false, trafficTimer = 8;
-  let atms = [];
-  let player = { nx: 0.50, ny: 0.50 };
-  const keys = { up: false, down: false, left: false, right: false };
+  let state = 'menu', score = 0, timeLeft = 90, cash = 4, maxCash = 4;
+  let turboTimer = 0, turboCooldown = 0, trafficRed = false, trafficTimer = 8;
+  let atms = [], player = { nx:0.50, ny:0.50 };
+  const keys = { up:false, down:false, left:false, right:false };
 
-  function resetGame() {
-    score = 0; timeLeft = 90; cash = maxCash;
-    turboTimer = 0; turboCooldown = 0;
-    trafficRed = false; trafficTimer = 8;
-    player = { nx: DEPOT.nx, ny: DEPOT.ny };
-    atms = ATM_TEMPLATE.map(a => ({
-      ...a,
-      level: 55 + Math.random() * 45,
-      drain: 2.2 + Math.random() * 2.8,
-      down: false
-    }));
+  function resetGame(){
+    score = 0; timeLeft = 90; cash = maxCash; turboTimer = 0; turboCooldown = 0;
+    trafficRed = false; trafficTimer = 8; player = { nx:DEPOT.nx, ny:DEPOT.ny };
+    atms = ATM_TEMPLATE.map(function(a){
+      return { name:a.name, nx:a.nx, ny:a.ny, level:55 + Math.random()*45, drain:2.2 + Math.random()*2.8, down:false };
+    });
     state = 'playing';
-    startOverlay.classList.add('hidden');
-    surveyOverlay.classList.add('hidden');
-    endOverlay.classList.add('hidden');
+    startOverlay.classList.add('hidden'); surveyOverlay.classList.add('hidden'); endOverlay.classList.add('hidden');
     beep(520, 0.1, 'triangle');
+    showToast('Vardiya başladı!');
   }
 
-  function triggerLoad() {
-    if (state !== 'playing') return;
-    const distDepot = Math.hypot((player.nx - DEPOT.nx) * W, (player.ny - DEPOT.ny) * H);
-    if (distDepot < 46) {
-      if (cash < maxCash) {
-        cash = maxCash;
-        beep(660, 0.08); setTimeout(() => beep(880, 0.1), 70);
-        showToast('Kasetler doldu! (4/4)');
-      } else {
-        showToast('Kasetler zaten dolu');
-      }
+  function triggerLoad(){
+    if(state !== 'playing') return;
+    const distDepot = Math.hypot((player.nx - DEPOT.nx)*W, (player.ny - DEPOT.ny)*H);
+    if(distDepot < 48){
+      if(cash < maxCash){ cash = maxCash; beep(780, 0.09); showToast('Kasetler doldu! (4/4)'); }
+      else showToast('Kasetler zaten dolu');
       return;
     }
-    let nearest = null, best = 44;
-    for (const a of atms) {
-      const d = Math.hypot((player.nx - a.nx) * W, (player.ny - a.ny) * H);
-      if (d < best) { best = d; nearest = a; }
+    let nearest = null, best = 46;
+    for(const a of atms){
+      const d = Math.hypot((player.nx - a.nx)*W, (player.ny - a.ny)*H);
+      if(d < best){ best = d; nearest = a; }
     }
-    if (!nearest) return;
-    if (cash <= 0) {
-      beep(180, 0.15, 'sawtooth');
-      showToast('Kaset bitti! KASA’ya dön');
-      return;
-    }
-    if (nearest.level > 88 && !nearest.down) {
-      showToast(`${nearest.name} zaten dolu`);
-      return;
-    }
+    if(!nearest){ showToast('ATM’ye yaklaş'); return; }
+    if(cash <= 0){ beep(180, 0.15, 'sawtooth'); showToast('Kaset bitti! KASA’ya dön'); return; }
+    if(nearest.level > 88 && !nearest.down){ showToast(nearest.name + ' zaten dolu'); return; }
     const bonus = nearest.level < 35 ? 250 : 150;
-    nearest.level = 100;
-    nearest.down = false;
-    cash -= 1;
-    score += bonus;
-    beep(740, 0.07); setTimeout(() => beep(980, 0.09), 60);
-    showToast(`${nearest.name} yüklendi! +${bonus}`);
+    nearest.level = 100; nearest.down = false; cash -= 1; score += bonus;
+    beep(860, 0.08);
+    showToast(nearest.name + ' yüklendi! +' + bonus);
   }
 
-  function triggerTurbo() {
-    if (state !== 'playing' || turboCooldown > 0) return;
-    turboTimer = 2.6;
-    turboCooldown = 6.0;
-    beep(420, 0.12, 'sawtooth', 0.05);
-    showToast('TURBO AKTİF!');
+  function triggerTurbo(){
+    if(state !== 'playing' || turboCooldown > 0) return;
+    turboTimer = 2.6; turboCooldown = 6.0; beep(420, 0.12, 'sawtooth'); showToast('TURBO AKTİF!');
   }
 
-  // Input handlers
-  document.querySelectorAll('[data-dir]').forEach(btn => {
-    const dir = btn.dataset.dir;
-    const on = (e) => { e.preventDefault(); keys[dir] = true; btn.classList.add('active'); };
-    const off = (e) => { e.preventDefault(); keys[dir] = false; btn.classList.remove('active'); };
-    btn.addEventListener('pointerdown', on);
-    btn.addEventListener('pointerup', off);
-    btn.addEventListener('pointercancel', off);
-    btn.addEventListener('pointerleave', off);
+  document.querySelectorAll('[data-dir]').forEach(function(btn){
+    const dir = btn.getAttribute('data-dir');
+    const down = function(){ keys[dir] = true; btn.classList.add('active'); };
+    const up = function(){ keys[dir] = false; btn.classList.remove('active'); };
+    btn.addEventListener('touchstart', function(e){ e.preventDefault(); down(); }, { passive:false });
+    btn.addEventListener('touchend', up); btn.addEventListener('touchcancel', up);
+    btn.addEventListener('mousedown', down);
+    btn.addEventListener('mouseup', up); btn.addEventListener('mouseleave', up);
   });
-  btnLoad.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerLoad(); });
-  btnTurbo.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerTurbo(); });
-
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-    if (e.code === 'Space') { e.preventDefault(); if (state === 'menu') resetGame(); else triggerLoad(); }
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerTurbo();
-  });
-  window.addEventListener('keyup', (e) => {
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
-  });
-
+  btnLoad.addEventListener('click', triggerLoad);
+  btnTurbo.addEventListener('click', triggerTurbo);
   document.getElementById('btnStart').addEventListener('click', resetGame);
   document.getElementById('btnRestart').addEventListener('click', resetGame);
 
-  // Survey & Leaderboard
+  window.addEventListener('keydown', function(e){
+    if(e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+    if(e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+    if(e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if(e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if(e.code === 'Space'){ e.preventDefault(); if(state === 'menu') resetGame(); else triggerLoad(); }
+    if(e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerTurbo();
+  });
+  window.addEventListener('keyup', function(e){
+    if(e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+    if(e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+    if(e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if(e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  });
+
   const SURVEY = [
-    { q: 'Bu oyun ofiste/etkinlikte dikkat çeker mi?', opts: ['Kesinlikle evet', 'Olabilir', 'Geliştirilmeli'] },
-    { q: 'Hangi özellik önce eklensin?', opts: ['Ortak canlı skor', 'Daha çok ATM', 'Yeni görev/arıza'] }
+    { q:'Bu oyun ofiste/etkinlikte dikkat çeker mi?', opts:['Kesinlikle evet','Olabilir','Geliştirilmeli'] },
+    { q:'Hangi özellik önce eklensin?', opts:['Ortak canlı skor','Daha çok ATM','Yeni görev/arıza'] }
   ];
   let surveyStep = 0;
-  function openSurvey() {
-    state = 'survey';
-    surveyStep = 0;
-    surveyOverlay.classList.remove('hidden');
-    document.getElementById('surveyScoreText').innerHTML = `Skorun: <b>${score}</b>`;
-    renderSurveyStep();
+  function openSurvey(){
+    state = 'survey'; surveyStep = 0; surveyOverlay.classList.remove('hidden');
+    document.getElementById('surveyScoreText').innerHTML = 'Skorun: <b>' + score + '</b>';
+    renderSurvey();
   }
-  function renderSurveyStep() {
+  function renderSurvey(){
     const s = SURVEY[surveyStep];
     document.getElementById('surveyQuestion').textContent = s.q;
-    const box = document.getElementById('surveyOptions');
-    box.innerHTML = '';
-    s.opts.forEach(opt => {
-      const b = document.createElement('button');
-      b.className = 'optionBtn';
-      b.textContent = opt;
-      b.onclick = () => {
-        beep(600, 0.06, 'triangle');
-        surveyStep++;
-        if (surveyStep < SURVEY.length) renderSurveyStep();
-        else openLeaderboard();
-      };
+    const box = document.getElementById('surveyOptions'); box.innerHTML = '';
+    s.opts.forEach(function(opt){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'optionBtn'; b.textContent = opt;
+      b.onclick = function(){ surveyStep++; if(surveyStep < SURVEY.length) renderSurvey(); else openLeaderboard(); };
       box.appendChild(b);
     });
   }
-  function openLeaderboard() {
-    surveyOverlay.classList.add('hidden');
-    endOverlay.classList.remove('hidden');
+  function openLeaderboard(){
+    surveyOverlay.classList.add('hidden'); endOverlay.classList.remove('hidden');
     const key = 'cash_route_scores_v1';
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
-    list.push({ score, date: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) });
-    list.sort((a, b) => b.score - a.score);
-    list = list.slice(0, 6);
-    localStorage.setItem(key, JSON.stringify(list));
-    document.getElementById('finalSummary').innerHTML = `Son Skorun: <b>${score}</b>`;
-    document.getElementById('leaderboard').innerHTML = list.map((item, i) =>
-      `<div><span>${i + 1}. Operatör (${item.date})</span><b>${item.score}</b></div>`
-    ).join('');
+    let list = []; try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch(_){}
+    list.push({ score:score, date:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}) });
+    list.sort(function(a,b){ return b.score - a.score; }); list = list.slice(0,6);
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch(_){}
+    document.getElementById('finalSummary').innerHTML = 'Son Skorun: <b>' + score + '</b>';
+    document.getElementById('leaderboard').innerHTML = list.map(function(it,i){ return '<div><span>'+(i+1)+'. Operatör ('+it.date+')</span><b>'+it.score+'</b></div>'; }).join('');
   }
 
   let last = performance.now();
-  function loop(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-
-    if (state === 'playing') {
-      timeLeft -= dt;
-      if (timeLeft <= 0) {
-        timeLeft = 0;
-        openSurvey();
-      }
-      if (turboTimer > 0) turboTimer -= dt;
-      if (turboCooldown > 0) turboCooldown -= dt;
-      trafficTimer -= dt;
-      if (trafficTimer <= 0) {
-        trafficRed = !trafficRed;
-        trafficTimer = trafficRed ? 5.5 : 8.5;
-        if (trafficRed) showToast('Köprü trafiği yoğun!');
-      }
-
-      // Movement
-      let vx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      let vy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+  function loop(now){
+    const dt = Math.min((now - last)/1000, 0.05); last = now;
+    if(state === 'playing'){
+      timeLeft -= dt; if(timeLeft <= 0){ timeLeft = 0; openSurvey(); }
+      if(turboTimer > 0) turboTimer -= dt; if(turboCooldown > 0) turboCooldown -= dt;
+      trafficTimer -= dt; if(trafficTimer <= 0){ trafficRed = !trafficRed; trafficTimer = trafficRed ? 5.5 : 8.5; if(trafficRed) showToast('Köprü trafiği yoğun!'); }
+      let vx = (keys.right?1:0) - (keys.left?1:0), vy = (keys.down?1:0) - (keys.up?1:0);
       const len = Math.hypot(vx, vy);
-      if (len > 0) {
+      if(len > 0){
         vx /= len; vy /= len;
         let speed = turboTimer > 0 ? 0.50 : 0.31;
-        // Bridge traffic slowdown in Bosphorus corridor
-        if (trafficRed && player.nx > 0.43 && player.nx < 0.57 && turboTimer <= 0) {
-          speed *= 0.45;
-        }
-        player.nx = Math.max(0.05, Math.min(0.95, player.nx + vx * speed * dt));
-        player.ny = Math.max(0.08, Math.min(0.92, player.ny + vy * speed * dt));
+        if(trafficRed && player.nx > 0.43 && player.nx < 0.57 && turboTimer <= 0) speed *= 0.45;
+        player.nx = Math.max(0.05, Math.min(0.95, player.nx + vx*speed*dt));
+        player.ny = Math.max(0.08, Math.min(0.92, player.ny + vy*speed*dt));
       }
-
-      // Drain ATMs
       let downCount = 0;
-      for (const a of atms) {
-        if (!a.down) {
-          a.level = Math.max(0, a.level - a.drain * dt * (1 + (90 - timeLeft) / 160));
-          if (a.level <= 0) {
-            a.down = true;
-            score = Math.max(0, score - 120);
-            beep(160, 0.2, 'sawtooth', 0.05);
-            showToast(`${a.name} HİZMET DIŞI!`);
-          }
+      for(const a of atms){
+        if(!a.down){
+          a.level = Math.max(0, a.level - a.drain*dt*(1 + (90 - timeLeft)/160));
+          if(a.level <= 0){ a.down = true; score = Math.max(0, score - 120); showToast(a.name + ' HİZMET DIŞI!'); }
         }
-        if (a.down) downCount++;
+        if(a.down) downCount++;
       }
-
-      // HUD
-      uiScore.textContent = score;
-      uiCash.textContent = `${cash}/${maxCash}`;
-      uiTime.textContent = Math.ceil(timeLeft);
-      uiDown.textContent = downCount;
-      uiDown.style.color = downCount > 0 ? '#ff3b5c' : '#00e676';
+      uiScore.textContent = score; uiCash.textContent = cash + '/' + maxCash; uiTime.textContent = Math.ceil(timeLeft);
+      uiDown.textContent = downCount; uiDown.style.color = downCount > 0 ? '#ff3b5c' : '#00e676';
       btnTurbo.disabled = turboCooldown > 0;
-      btnTurbo.textContent = turboCooldown > 0 ? `TURBO (${Math.ceil(turboCooldown)}s)` : 'TURBO ⚡';
+      btnTurbo.textContent = turboCooldown > 0 ? 'TURBO (' + Math.ceil(turboCooldown) + 's)' : 'TURBO ⚡';
     }
-
     draw();
     requestAnimationFrame(loop);
   }
 
-  function draw() {
+  function draw(){
     ctx.clearRect(0, 0, W, H);
-
-    // Bosphorus water strip
-    const bLeft = W * 0.44, bRight = W * 0.56;
-    ctx.fillStyle = '#0b2545';
-    ctx.fillRect(bLeft, 0, bRight - bLeft, H);
-
-    // Subtle grid lines
-    ctx.strokeStyle = 'rgba(0,180,255,0.06)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-    // Bridges
-    for (const br of BRIDGES) {
-      const y = H * br.ny;
-      ctx.strokeStyle = trafficRed ? '#ff3b5c' : '#00b4ff';
-      ctx.lineWidth = 6;
+    const bLeft = W*0.44, bRight = W*0.56;
+    ctx.fillStyle = '#0b2545'; ctx.fillRect(bLeft, 0, bRight - bLeft, H);
+    for(const br of BRIDGES){
+      const y = H*br.ny; ctx.strokeStyle = trafficRed ? '#ff3b5c' : '#00b4ff'; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(bLeft - 8, y); ctx.lineTo(bRight + 8, y); ctx.stroke();
-      ctx.fillStyle = '#b9d8f8'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(br.label, W * 0.5, y - 9);
+      ctx.fillStyle = '#b9d8f8'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(br.label, W*0.5, y - 9);
     }
-
-    // Side labels
-    ctx.fillStyle = 'rgba(200,225,255,0.22)';
-    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText('AVRUPA', 12, 22);
-    ctx.textAlign = 'right';
-    ctx.fillText('ANADOLU', W - 12, 22);
-
-    // Depot (KASA)
-    const dx = W * DEPOT.nx, dy = H * DEPOT.ny;
-    ctx.fillStyle = '#00b4ff';
-    ctx.beginPath(); ctx.roundRect(dx - 22, dy - 18, 44, 36, 8); ctx.fill();
-    ctx.fillStyle = '#041224'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('KASA', dx, dy + 4);
-
-    // ATMs
-    for (const a of atms) {
-      const x = W * a.nx, y = H * a.ny;
+    const dx = W*DEPOT.nx, dy = H*DEPOT.ny;
+    ctx.fillStyle = '#00b4ff'; ctx.fillRect(dx - 22, dy - 16, 44, 32);
+    ctx.fillStyle = '#041224'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('KASA', dx, dy + 4);
+    for(const a of atms){
+      const x = W*a.nx, y = H*a.ny;
       const color = a.down ? '#ff3b5c' : a.level < 35 ? '#ff5252' : a.level < 65 ? '#ffb703' : '#00e676';
-
-      // Node circle
-      ctx.fillStyle = '#0e2440';
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-      // Cash bar below
-      const bw = 28, bh = 5;
-      ctx.fillStyle = '#05101d';
-      ctx.fillRect(x - bw / 2, y + 17, bw, bh);
-      ctx.fillStyle = color;
-      ctx.fillRect(x - bw / 2, y + 17, bw * (a.level / 100), bh);
-
-      // Label
-      ctx.fillStyle = '#e6f2ff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(a.name, x, y - 18);
+      ctx.fillStyle = '#0e2440'; ctx.strokeStyle = color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.fillRect(x - 13, y + 16, 26*(a.level/100), 4);
+      ctx.fillStyle = '#e6f2ff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(a.name, x, y - 16);
     }
-
-    // Player van
-    const px = W * player.nx, py = H * player.ny;
-    if (turboTimer > 0) {
-      ctx.fillStyle = 'rgba(255,153,0,0.35)';
-      ctx.beginPath(); ctx.arc(px, py, 21, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0055cc';
-    ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+    const px = W*player.nx, py = H*player.ny;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0055cc'; ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI*2); ctx.fill();
   }
-
   requestAnimationFrame(loop);
 })();
 </script>
