@@ -13,8 +13,8 @@
   .stat { display:flex; flex-direction:column; align-items:center; min-width:58px; }
   .stat small { color:#8cb4e0; font-size:10px; }
   .stat b { font-size:15px; color:#fff; }
-  #gameWrap { position:relative; flex:1; overflow:hidden; background:#06101c; }
-  canvas { width:100%; height:100%; display:block; background:#081526; }
+  #gameWrap { position:relative; flex:1; overflow:hidden; background:#050e1a; }
+  canvas { width:100%; height:100%; display:block; background:#050e1a; }
   #toast { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(7,17,31,.92); border:1px solid var(--accent); color:#fff; padding:6px 12px; border-radius:999px; font-size:12px; pointer-events:none; opacity:0; transition:opacity .2s; white-space:nowrap; z-index:5; }
   #toast.show { opacity:1; }
   .controls { display:flex; justify-content:space-between; align-items:center; padding:10px 14px 14px; background:var(--panel); border-top:2px solid #163256; gap:12px; touch-action:none; }
@@ -124,11 +124,20 @@
   const DEPOT = { name:'KASA', nx:0.50, ny:0.50 };
   const BRIDGES = [{ ny:0.34, label:'FSM' }, { ny:0.64, label:'15 TEM' }];
   const ATM_TEMPLATE = [
-    { name:'Beylikdüzü', nx:0.12, ny:0.22 }, { name:'Bakırköy', nx:0.16, ny:0.56 }, { name:'Şişli', nx:0.30, ny:0.20 },
-    { name:'Beşiktaş', nx:0.37, ny:0.38 }, { name:'Taksim', nx:0.26, ny:0.42 }, { name:'Levent', nx:0.33, ny:0.14 },
-    { name:'Eminönü', nx:0.29, ny:0.72 }, { name:'Üsküdar', nx:0.63, ny:0.48 }, { name:'Kadıköy', nx:0.68, ny:0.66 },
-    { name:'Ataşehir', nx:0.78, ny:0.42 }, { name:'Ümraniye', nx:0.74, ny:0.22 }, { name:'Maltepe', nx:0.84, ny:0.72 },
-    { name:'Pendik', nx:0.89, ny:0.84 }, { name:'Beykoz', nx:0.66, ny:0.14 }
+    { name:'Beylikdüzü', nx:0.13, ny:0.24, ly:-20 },
+    { name:'Bakırköy',   nx:0.16, ny:0.60, ly:-20 },
+    { name:'Şişli',      nx:0.27, ny:0.28, ly:30  },
+    { name:'Beşiktaş',   nx:0.37, ny:0.41, ly:-20 },
+    { name:'Taksim',     nx:0.25, ny:0.46, ly:-20 },
+    { name:'Levent',     nx:0.34, ny:0.13, ly:-20 },
+    { name:'Eminönü',    nx:0.30, ny:0.77, ly:-20 },
+    { name:'Üsküdar',    nx:0.64, ny:0.51, ly:-20 },
+    { name:'Kadıköy',    nx:0.69, ny:0.71, ly:-20 },
+    { name:'Ataşehir',   nx:0.81, ny:0.45, ly:-20 },
+    { name:'Ümraniye',   nx:0.77, ny:0.23, ly:-20 },
+    { name:'Maltepe',    nx:0.84, ny:0.75, ly:-20 },
+    { name:'Pendik',     nx:0.89, ny:0.88, ly:-20 },
+    { name:'Beykoz',     nx:0.69, ny:0.13, ly:-20 }
   ];
 
   let W = 360, H = 480;
@@ -150,7 +159,7 @@
     score = 0; timeLeft = 90; cash = maxCash; turboTimer = 0; turboCooldown = 0;
     trafficRed = false; trafficTimer = 8; player = { nx:DEPOT.nx, ny:DEPOT.ny };
     atms = ATM_TEMPLATE.map(function(a){
-      return { name:a.name, nx:a.nx, ny:a.ny, level:55 + Math.random()*45, drain:2.2 + Math.random()*2.8, down:false };
+      return { name:a.name, nx:a.nx, ny:a.ny, ly:a.ly, level:55 + Math.random()*45, drain:2.2 + Math.random()*2.8, down:false };
     });
     state = 'playing';
     startOverlay.classList.add('hidden'); surveyOverlay.classList.add('hidden'); endOverlay.classList.add('hidden');
@@ -274,33 +283,126 @@
       btnTurbo.disabled = turboCooldown > 0;
       btnTurbo.textContent = turboCooldown > 0 ? 'TURBO (' + Math.ceil(turboCooldown) + 's)' : 'TURBO ⚡';
     }
-    draw();
+    draw(now * 0.001);
     requestAnimationFrame(loop);
   }
 
-  function draw(){
-    ctx.clearRect(0, 0, W, H);
-    const bLeft = W*0.44, bRight = W*0.56;
-    ctx.fillStyle = '#0b2545'; ctx.fillRect(bLeft, 0, bRight - bLeft, H);
-    for(const br of BRIDGES){
-      const y = H*br.ny; ctx.strokeStyle = trafficRed ? '#ff3b5c' : '#00b4ff'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(bLeft - 8, y); ctx.lineTo(bRight + 8, y); ctx.stroke();
-      ctx.fillStyle = '#b9d8f8'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(br.label, W*0.5, y - 9);
+  function drawMap(t){
+    const bLeft = W*0.43, bRight = W*0.57;
+    const seaGrad = ctx.createLinearGradient(0, 0, 0, H);
+    seaGrad.addColorStop(0, '#071b33'); seaGrad.addColorStop(0.5, '#0b2a4f'); seaGrad.addColorStop(1, '#061629');
+    ctx.fillStyle = seaGrad; ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(0,180,255,0.06)'; ctx.lineWidth = 1;
+    for(let x = 0; x < W; x += 36){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let y = 0; y < H; y += 36){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+    ctx.strokeStyle = 'rgba(110,210,255,0.16)';
+    for(let i = 0; i < 14; i++){
+      const ry = ((i * 47 + t * 24) % (H + 20)) - 10;
+      ctx.beginPath(); ctx.moveTo(bLeft + 6, ry); ctx.quadraticCurveTo(W*0.5, ry + 3, bRight - 6, ry); ctx.stroke();
     }
+
+    ctx.fillStyle = '#0d1c30';
+    ctx.beginPath();
+    ctx.moveTo(0,0); ctx.lineTo(bLeft-4,0); ctx.quadraticCurveTo(bLeft-18,H*0.24,bLeft+2,H*0.44);
+    ctx.quadraticCurveTo(bLeft-22,H*0.64,bLeft-8,H*0.82); ctx.lineTo(bLeft-26,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#0f2036';
+    ctx.beginPath();
+    ctx.moveTo(W,0); ctx.lineTo(bRight+8,0); ctx.quadraticCurveTo(bRight+22,H*0.26,bRight+4,H*0.48);
+    ctx.quadraticCurveTo(bRight+16,H*0.72,bRight+32,H); ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(0,180,255,0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bLeft-4,0); ctx.quadraticCurveTo(bLeft-18,H*0.24,bLeft+2,H*0.44);
+    ctx.quadraticCurveTo(bLeft-22,H*0.64,bLeft-8,H*0.82); ctx.lineTo(bLeft-26,H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bRight+8,0); ctx.quadraticCurveTo(bRight+22,H*0.26,bRight+4,H*0.48);
+    ctx.quadraticCurveTo(bRight+16,H*0.72,bRight+32,H); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,183,3,0.16)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0,H*0.24); ctx.quadraticCurveTo(W*0.25,H*0.28,bLeft-8,H*0.42); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,H*0.78); ctx.quadraticCurveTo(W*0.22,H*0.68,bLeft-12,H*0.64); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bRight+8,H*0.48); ctx.quadraticCurveTo(W*0.76,H*0.58,W,H*0.84); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bRight+12,H*0.34); ctx.quadraticCurveTo(W*0.78,H*0.26,W,H*0.22); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(185,216,248,0.14)'; ctx.font = '800 13px sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText('AVRUPA YAKASI', 14, 24);
+    ctx.textAlign = 'right'; ctx.fillText('ANADOLU YAKASI', W - 14, 24);
+
+    for(const br of BRIDGES){
+      const y = H*br.ny;
+      const pulse = trafficRed ? (0.65 + 0.35*Math.sin(t*8)) : 1;
+      ctx.strokeStyle = trafficRed ? 'rgba(255,59,92,'+pulse+')' : '#38bdf8';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(bLeft - 12, y); ctx.lineTo(bRight + 12, y); ctx.stroke();
+      ctx.fillStyle = '#07111f'; ctx.fillRect(W*0.5 - 26, y - 20, 52, 15);
+      ctx.strokeStyle = trafficRed ? '#ff3b5c' : '#00b4ff'; ctx.lineWidth = 1;
+      ctx.strokeRect(W*0.5 - 26, y - 20, 52, 15);
+      ctx.fillStyle = '#e6f2ff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(br.label, W*0.5, y - 9);
+    }
+  }
+
+  function drawAtmCabin(x, y, color, isAlert, t){
+    if(isAlert){
+      ctx.fillStyle = 'rgba(255,59,92,0.20)';
+      ctx.beginPath(); ctx.arc(x, y, 22 + 4*Math.sin(t*7), 0, Math.PI*2); ctx.fill();
+    }
+    const w = 22, h = 28;
+    const left = x - w/2, top = y - h/2;
+
+    // Outer cabin body (YK navy/blue feel)
+    ctx.fillStyle = '#0a2548';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(left, top, w, h, 4); ctx.fill(); ctx.stroke();
+
+    // Brand header strip
+    ctx.fillStyle = '#0072ce';
+    ctx.fillRect(left + 2, top + 2, w - 4, 6);
+
+    // Mini screen
+    ctx.fillStyle = '#8be9fd';
+    ctx.fillRect(left + 4, top + 10, w - 8, 7);
+
+    // Keypad / cash slot
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(left + 4, top + 19, 7, 5);
+    ctx.fillStyle = color;
+    ctx.fillRect(left + 13, top + 20, 5, 3);
+  }
+
+  function draw(t){
+    ctx.clearRect(0, 0, W, H);
+    drawMap(t);
+
     const dx = W*DEPOT.nx, dy = H*DEPOT.ny;
-    ctx.fillStyle = '#00b4ff'; ctx.fillRect(dx - 22, dy - 16, 44, 32);
-    ctx.fillStyle = '#041224'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('KASA', dx, dy + 4);
+    ctx.fillStyle = 'rgba(0,180,255,0.22)';
+    ctx.beginPath(); ctx.arc(dx, dy, 28 + 3*Math.sin(t*4), 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0072ce'; ctx.fillRect(dx - 24, dy - 16, 48, 32);
+    ctx.strokeStyle = '#bfeaff'; ctx.lineWidth = 1.5; ctx.strokeRect(dx - 24, dy - 16, 48, 32);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('KASA', dx, dy + 4);
+
     for(const a of atms){
       const x = W*a.nx, y = H*a.ny;
       const color = a.down ? '#ff3b5c' : a.level < 35 ? '#ff5252' : a.level < 65 ? '#ffb703' : '#00e676';
-      ctx.fillStyle = '#0e2440'; ctx.strokeStyle = color; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = color; ctx.fillRect(x - 13, y + 16, 26*(a.level/100), 4);
-      ctx.fillStyle = '#e6f2ff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(a.name, x, y - 16);
+      drawAtmCabin(x, y, color, a.down || a.level < 35, t);
+
+      ctx.fillStyle = 'rgba(4,12,24,0.85)'; ctx.fillRect(x - 13, y + 17, 26, 4);
+      ctx.fillStyle = color; ctx.fillRect(x - 13, y + 17, 26*(a.level/100), 4);
+
+      ctx.fillStyle = '#eef6ff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(a.name, x, y + a.ly);
     }
+
     const px = W*player.nx, py = H*player.ny;
+    if(turboTimer > 0){
+      ctx.fillStyle = 'rgba(255,153,0,0.32)';
+      ctx.beginPath(); ctx.arc(px, py, 22, 0, Math.PI*2); ctx.fill();
+    }
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#0055cc'; ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0072ce'; ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI*2); ctx.fill();
   }
   requestAnimationFrame(loop);
 })();
