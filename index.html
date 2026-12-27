@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cash Route: İstanbul</title>
+<style>
+  :root {
+    --bg: #07111f;
+    --panel: #0d1d33;
+    --accent: #00b4ff;
+    --warn: #ffb703;
+    --danger: #ff3b5c;
+    --ok: #00e676;
+    --text: #eef6ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; touch-action: none;
+  }
+  #app {
+    display: flex; flex-direction: column;
+    height: 100dvh; max-width: 900px; margin: 0 auto;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; background: var(--panel);
+    border-bottom: 2px solid #163256; font-size: 13px; gap: 8px;
+  }
+  .stat { display: flex; flex-direction: column; align-items: center; min-width: 58px; }
+  .stat small { color: #8cb4e0; font-size: 10px; letter-spacing: .5px; }
+  .stat b { font-size: 15px; color: #fff; }
+  #gameWrap {
+    position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
+    background: #06101c; overflow: hidden;
+  }
+  canvas {
+    width: 100%; height: 100%; display: block;
+    background: #081526;
+  }
+  #toast {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(7, 17, 31, 0.9); border: 1px solid var(--accent);
+    color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 12px;
+    pointer-events: none; opacity: 0; transition: opacity .2s; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+  .controls {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px 14px; background: var(--panel);
+    border-top: 2px solid #163256; gap: 12px;
+  }
+  .dpad {
+    display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 46px);
+    gap: 5px;
+  }
+  .dpad button, .actions button {
+    border: none; border-radius: 12px; font-weight: 700; color: #fff;
+    background: #173459; box-shadow: 0 3px 0 #091729; cursor: pointer;
+    font-size: 18px; display: flex; align-items: center; justify-content: center;
+  }
+  .dpad button:active, .actions button:active, .dpad button.active, .actions button.active {
+    transform: translateY(2px); box-shadow: 0 1px 0 #091729; background: #22518c;
+  }
+  .dpad .empty { visibility: hidden; }
+  .actions {
+    display: flex; flex-direction: column; gap: 8px; flex: 1; max-width: 170px;
+  }
+  #btnLoad {
+    height: 58px; background: linear-gradient(135deg, #0095ff, #0055cc);
+    font-size: 16px; letter-spacing: .5px;
+  }
+  #btnTurbo {
+    height: 46px; background: linear-gradient(135deg, #ff9900, #e65100);
+    font-size: 14px;
+  }
+  #btnTurbo:disabled { opacity: .45; }
+  .overlay {
+    position: absolute; inset: 0; background: rgba(5, 13, 25, 0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center; z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: var(--panel); border: 2px solid var(--accent); border-radius: 18px;
+    padding: 20px; width: 100%; max-width: 390px; box-shadow: 0 12px 35px rgba(0,0,0,.5);
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; color: var(--accent); }
+  h2 { margin: 0 0 10px; font-size: 19px; color: #fff; }
+  p { margin: 6px 0 12px; font-size: 14px; color: #c9ddf5; line-height: 1.45; }
+  .primaryBtn {
+    width: 100%; padding: 14px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #00b4ff, #0066ff); color: #fff;
+    font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 8px;
+  }
+  .optionBtn {
+    width: 100%; padding: 12px; border: 1px solid #2b548a; border-radius: 10px;
+    background: #102542; color: #fff; font-size: 14px; font-weight: 600;
+    cursor: pointer; margin: 5px 0;
+  }
+  .optionBtn:active { background: #1d4478; }
+  .leaderboard {
+    text-align: left; background: #081526; border-radius: 10px; padding: 10px;
+    margin: 10px 0; max-height: 140px; overflow-y: auto; font-size: 13px;
+  }
+  .leaderboard div { display: flex; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid #132947; }
+  .leaderboard div:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="stat"><small>SKOR</small><b id="uiScore">0</b></div>
+    <div class="stat"><small>KASET</small><b id="uiCash">4/4</b></div>
+    <div class="stat"><small>SÜRE</small><b id="uiTime">90</b></div>
+    <div class="stat"><small>HİZMET DIŞI</small><b id="uiDown" style="color:#00e676">0</b></div>
+  </header>
+
+  <div id="gameWrap">
+    <canvas id="canvas"></canvas>
+    <div id="toast"></div>
+
+    <div id="startOverlay" class="overlay">
+      <div class="card">
+        <h1>CASH ROUTE</h1>
+        <p><b>İstanbul Operasyon</b><br>ATM’ler boşalmadan yanlarına git ve <b>YÜKLE</b> butonuna bas. Kasetlerin bitince ortadaki <b>KASA</b>’dan doldur!</p>
+        <p style="font-size:12px;color:#8cb4e0">Köprüde trafik kırmızıysa <b>TURBO</b> ile hızlan.</p>
+        <button class="primaryBtn" id="btnStart">VARDİYAYI BAŞLAT</button>
+      </div>
+    </div>
+
+    <div id="surveyOverlay" class="overlay hidden">
+      <div class="card">
+        <h2 id="surveyTitle">Vardiya Bitti!</h2>
+        <p id="surveyScoreText"></p>
+        <p id="surveyQuestion"></p>
+        <div id="surveyOptions"></div>
+      </div>
+    </div>
+
+    <div id="endOverlay" class="overlay hidden">
+      <div class="card">
+        <h2>OFİS SKOR TABLOSU</h2>
+        <p id="finalSummary"></p>
+        <div class="leaderboard" id="leaderboard"></div>
+        <button class="primaryBtn" id="btnRestart">TEKRAR OYNA</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="dpad">
+      <div class="empty"></div>
+      <button data-dir="up" aria-label="Yukarı">▲</button>
+      <div class="empty"></div>
+      <button data-dir="left" aria-label="Sol">◀</button>
+      <div class="empty"></div>
+      <button data-dir="right" aria-label="Sağ">▶</button>
+      <div class="empty"></div>
+      <button data-dir="down" aria-label="Aşağı">▼</button>
+      <div class="empty"></div>
+    </div>
+    <div class="actions">
+      <button id="btnLoad">YÜKLE</button>
+      <button id="btnTurbo">TURBO ⚡</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const uiScore = document.getElementById('uiScore');
+  const uiCash = document.getElementById('uiCash');
+  const uiTime = document.getElementById('uiTime');
+  const uiDown = document.getElementById('uiDown');
+  const toastEl = document.getElementById('toast');
+  const startOverlay = document.getElementById('startOverlay');
+  const surveyOverlay = document.getElementById('surveyOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const btnLoad = document.getElementById('btnLoad');
+  const btnTurbo = document.getElementById('btnTurbo');
+
+  let audioCtx = null;
+  function beep(freq, dur = 0.08, type = 'square', vol = 0.06) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.value = vol;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1400);
+  }
+
+  // Normalized coordinates (0..1) mapped cleanly to any phone screen
+  const DEPOT = { name: 'KASA', nx: 0.50, ny: 0.50 };
+  const BRIDGES = [
+    { ny: 0.34, label: 'FSM' },
+    { ny: 0.64, label: '15 TEM' }
+  ];
+  const ATM_TEMPLATE = [
+    // Avrupa
+    { name: 'Beylikdüzü', nx: 0.12, ny: 0.22 },
+    { name: 'Bakırköy',   nx: 0.16, ny: 0.56 },
+    { name: 'Şişli',      nx: 0.30, ny: 0.20 },
+    { name: 'Beşiktaş',   nx: 0.37, ny: 0.38 },
+    { name: 'Taksim',     nx: 0.26, ny: 0.42 },
+    { name: 'Levent',     nx: 0.33, ny: 0.14 },
+    { name: 'Eminönü',    nx: 0.29, ny: 0.72 },
+    // Anadolu
+    { name: 'Üsküdar',    nx: 0.63, ny: 0.48 },
+    { name: 'Kadıköy',    nx: 0.68, ny: 0.66 },
+    { name: 'Ataşehir',   nx: 0.78, ny: 0.42 },
+    { name: 'Ümraniye',   nx: 0.74, ny: 0.22 },
+    { name: 'Maltepe',    nx: 0.84, ny: 0.72 },
+    { name: 'Pendik',     nx: 0.89, ny: 0.84 },
+    { name: 'Beykoz',     nx: 0.66, ny: 0.14 }
+  ];
+
+  let W = 0, H = 0;
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width; H = rect.height;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let state = 'menu';
+  let score = 0, timeLeft = 90, cash = 4, maxCash = 4;
+  let turboTimer = 0, turboCooldown = 0;
+  let trafficRed = false, trafficTimer = 8;
+  let atms = [];
+  let player = { nx: 0.50, ny: 0.50 };
+  const keys = { up: false, down: false, left: false, right: false };
+
+  function resetGame() {
+    score = 0; timeLeft = 90; cash = maxCash;
+    turboTimer = 0; turboCooldown = 0;
+    trafficRed = false; trafficTimer = 8;
+    player = { nx: DEPOT.nx, ny: DEPOT.ny };
+    atms = ATM_TEMPLATE.map(a => ({
+      ...a,
+      level: 55 + Math.random() * 45,
+      drain: 2.2 + Math.random() * 2.8,
+      down: false
+    }));
+    state = 'playing';
+    startOverlay.classList.add('hidden');
+    surveyOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    beep(520, 0.1, 'triangle');
+  }
+
+  function triggerLoad() {
+    if (state !== 'playing') return;
+    const distDepot = Math.hypot((player.nx - DEPOT.nx) * W, (player.ny - DEPOT.ny) * H);
+    if (distDepot < 46) {
+      if (cash < maxCash) {
+        cash = maxCash;
+        beep(660, 0.08); setTimeout(() => beep(880, 0.1), 70);
+        showToast('Kasetler doldu! (4/4)');
+      } else {
+        showToast('Kasetler zaten dolu');
+      }
+      return;
+    }
+    let nearest = null, best = 44;
+    for (const a of atms) {
+      const d = Math.hypot((player.nx - a.nx) * W, (player.ny - a.ny) * H);
+      if (d < best) { best = d; nearest = a; }
+    }
+    if (!nearest) return;
+    if (cash <= 0) {
+      beep(180, 0.15, 'sawtooth');
+      showToast('Kaset bitti! KASA’ya dön');
+      return;
+    }
